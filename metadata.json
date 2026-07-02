@@ -1,0 +1,6 @@
+{
+  "name": "Expro E-Commerce",
+  "description": "Modern, responsive, high-converting e-commerce storefront with product filtering, cart, and checkout.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
