@@ -2,10 +2,12 @@ import React from 'react';
 import { Outlet, Link } from 'react-router-dom';
 import { Header } from './Header';
 import { Footer } from './Footer';
+import { useFirestoreSync } from '../../lib/useFirestoreSync';
 import { CartDrawer } from '../cart/CartDrawer';
 import { useStore } from '../../store';
 
 export function Layout() {
+  useFirestoreSync();
   const compareList = useStore(state => state.compareList);
 
   return (

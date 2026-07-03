@@ -1,8 +1,8 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { Star } from 'lucide-react';
+import { Star, Heart } from 'lucide-react';
 import { Product } from '../../types';
-import { formatPrice } from '../../lib/utils';
+import { Price } from '../ui/Price';
 import { useStore } from '../../store';
 import { Button } from '../ui/Button';
 
@@ -15,11 +15,20 @@ export function ProductCard({ product }: ProductCardProps) {
   const addToCart = useStore(state => state.addToCart);
   const compareList = useStore(state => state.compareList);
   const toggleCompare = useStore(state => state.toggleCompare);
+  const wishlist = useStore(state => state.wishlist);
+  const toggleWishlist = useStore(state => state.toggleWishlist);
 
   const isComparing = compareList.includes(product.id);
+  const isWishlisted = wishlist.includes(product.id);
 
   return (
-    <div className="flex flex-col bg-white border border-gray-200 rounded-md p-4 hover:shadow-lg transition-shadow duration-200 h-full">
+    <div className="flex flex-col bg-white border border-gray-200 rounded-md p-4 hover:shadow-lg transition-shadow duration-200 h-full relative group">
+      <button 
+        onClick={(e) => { e.preventDefault(); toggleWishlist(product.id); }}
+        className={`absolute top-4 right-4 z-10 p-2 rounded-full shadow-sm bg-white border border-gray-100 opacity-0 group-hover:opacity-100 transition-opacity ${isWishlisted ? 'opacity-100 text-red-500' : 'text-gray-400 hover:text-red-500'}`}
+      >
+        <Heart className={`w-5 h-5 ${isWishlisted ? 'fill-current' : ''}`} />
+      </button>
       <Link to={`/product/${product.id}`} className="block relative aspect-square overflow-hidden mb-4 bg-gray-50 mix-blend-multiply flex items-center justify-center p-4">
         <img
           src={product.images[0]}
@@ -51,13 +60,10 @@ export function ProductCard({ product }: ProductCardProps) {
 
         <div className="flex items-baseline gap-1 mt-1 mb-2">
           <span className="text-sm font-medium relative top-[-0.3em]">$</span>
-          <span className="text-2xl font-semibold">{Math.floor(product.price)}</span>
-          <span className="text-sm font-medium relative top-[-0.3em]">
-            {(product.price % 1).toFixed(2).substring(2)}
-          </span>
+          <Price amount={product.price} className="text-2xl font-semibold" />
           {product.originalPrice && (
             <span className="text-sm text-gray-500 line-through ml-1">
-              {formatPrice(product.originalPrice)}
+              <Price amount={product.originalPrice} />
             </span>
           )}
         </div>

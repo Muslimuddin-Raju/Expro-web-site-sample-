@@ -1,12 +1,22 @@
 import { create } from 'zustand';
-import { CartItem, Product } from './types';
+import { persist } from 'zustand/middleware';
+import { CartItem, Product, Review } from './types';
 
 interface User {
+  uid: string;
   name: string;
   email: string;
+  photoURL?: string;
 }
 
 interface AppState {
+  currency: string;
+  setCurrency: (currency: string) => void;
+  reviews: Review[];
+  addReview: (review: Review) => void;
+  wishlist: string[];
+  toggleWishlist: (productId: string) => void;
+  clearWishlist: () => void;
   compareList: string[];
   toggleCompare: (productId: string) => void;
   clearCompare: () => void;
@@ -23,7 +33,20 @@ interface AppState {
   logout: () => void;
 }
 
-export const useStore = create<AppState>((set) => ({
+export const useStore = create<AppState>()(
+  persist(
+    (set) => ({
+  currency: 'USD',
+  setCurrency: (currency) => set({ currency }),
+  reviews: [],
+  addReview: (review) => set((state) => ({ reviews: [review, ...state.reviews] })),
+  wishlist: [],
+  toggleWishlist: (productId) => set((state) => ({
+    wishlist: state.wishlist.includes(productId)
+      ? state.wishlist.filter(id => id !== productId)
+      : [...state.wishlist, productId]
+  })),
+  clearWishlist: () => set({ wishlist: [] }),
   cart: [],
   isCartOpen: false,
   user: null,
@@ -67,7 +90,13 @@ export const useStore = create<AppState>((set) => ({
   clearCart: () => set({ cart: [] }),
   toggleCart: () => set((state) => ({ isCartOpen: !state.isCartOpen })),
   closeCart: () => set({ isCartOpen: false })
-}));
+    }),
+    {
+      name: 'ecommerce-storage',
+      partialize: (state) => ({ wishlist: state.wishlist, reviews: state.reviews, currency: state.currency }), // Only persist wishlist
+    }
+  )
+);
 
 export const getCartTotal = (cart: CartItem[]) => {
   return cart.reduce((total, item) => total + (item.product.price * item.quantity), 0);

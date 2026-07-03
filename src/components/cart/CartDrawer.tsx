@@ -2,7 +2,8 @@ import React, { useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { X, Minus, Plus, ShoppingBag } from 'lucide-react';
 import { useStore, getCartTotal } from '../../store';
-import { formatPrice, cn } from '../../lib/utils';
+import { cn } from '../../lib/utils';
+import { Price } from '../ui/Price';
 import { Button } from '../ui/Button';
 
 export function CartDrawer() {
@@ -74,7 +75,7 @@ export function CartDrawer() {
                   <div className="flex flex-1 flex-col">
                     <div className="flex justify-between text-base font-medium text-gray-900">
                       <h3 className="line-clamp-2 leading-tight">{item.product.name}</h3>
-                      <p className="ml-4">{formatPrice(item.product.price * item.quantity)}</p>
+                      <p className="ml-4"><Price amount={item.product.price * item.quantity} /></p>
                     </div>
                     {(item.selectedColor || item.selectedSize) && (
                       <p className="mt-1 text-sm text-gray-500">
@@ -117,7 +118,7 @@ export function CartDrawer() {
           <div className="border-t border-gray-100 px-6 py-6 bg-gray-50">
             <div className="flex justify-between text-base font-medium text-gray-900 mb-4">
               <p>Subtotal</p>
-              <p>{formatPrice(cartTotal)}</p>
+              <p><Price amount={cartTotal} /></p>
             </div>
             <p className="text-sm text-gray-500 mb-6">Shipping and taxes calculated at checkout.</p>
             <Button className="w-full" size="lg" onClick={handleCheckout}>

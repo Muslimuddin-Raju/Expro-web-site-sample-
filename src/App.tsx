@@ -4,6 +4,10 @@
  */
 
 import { BrowserRouter, Routes, Route } from 'react-router-dom';
+import { useEffect } from 'react';
+import { onAuthStateChanged } from 'firebase/auth';
+import { auth } from './lib/firebase';
+import { useStore } from './store';
 import { Layout } from './components/layout/Layout';
 import { Home } from './pages/Home';
 import { Shop } from './pages/Shop';
@@ -14,10 +18,30 @@ import { Login } from './pages/Login';
 import { Register } from './pages/Register';
 import { BuyerProtection } from './pages/BuyerProtection';
 import { OrderTracking } from './pages/OrderTracking';
-
 import { Compare } from './pages/Compare';
+import { Wishlist } from './pages/Wishlist';
+import { Orders } from './pages/Orders';
 
 export default function App() {
+  const login = useStore(state => state.login);
+  const logout = useStore(state => state.logout);
+
+  useEffect(() => {
+    const unsubscribe = onAuthStateChanged(auth, (user) => {
+      if (user) {
+        login({
+          uid: user.uid,
+          name: user.displayName || user.email?.split('@')[0] || 'User',
+          email: user.email || '',
+          photoURL: user.photoURL || undefined,
+        });
+      } else {
+        logout();
+      }
+    });
+    return () => unsubscribe();
+  }, [login, logout]);
+
   return (
     <BrowserRouter>
       <Routes>
@@ -35,6 +59,8 @@ export default function App() {
           <Route path="affiliate" element={<Affiliate />} />
           <Route path="buyer-protection" element={<BuyerProtection />} />
           <Route path="track-order" element={<OrderTracking />} />
+          <Route path="wishlist" element={<Wishlist />} />
+          <Route path="orders" element={<Orders />} />
           {/* Fallback for account/etc */}
           <Route path="*" element={
             <div className="container mx-auto py-24 text-center">

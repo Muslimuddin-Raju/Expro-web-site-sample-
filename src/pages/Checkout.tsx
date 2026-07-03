@@ -2,11 +2,12 @@ import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { CheckCircle2, ShieldCheck, CreditCard } from 'lucide-react';
 import { useStore, getCartTotal } from '../store';
-import { formatPrice } from '../lib/utils';
+import { Price, useCurrencyConverter } from '../components/ui/Price';
 import { Button } from '../components/ui/Button';
 import { Input } from '../components/ui/Input';
 
 export function Checkout() {
+  const { format } = useCurrencyConverter();
   const { cart, clearCart } = useStore();
   const navigate = useNavigate();
   const [isSuccess, setIsSuccess] = useState(false);
@@ -177,7 +178,7 @@ export function Checkout() {
                         Qty: {item.quantity} {item.selectedColor ? `| ${item.selectedColor}` : ''}
                       </div>
                       <div className="font-medium text-gray-900 mt-1">
-                        {formatPrice(item.product.price * item.quantity)}
+                        <Price amount={item.product.price * item.quantity} />
                       </div>
                     </div>
                   </li>
@@ -187,25 +188,25 @@ export function Checkout() {
               <div className="space-y-3 pt-6 border-t border-gray-100 text-sm">
                 <div className="flex justify-between text-gray-600">
                   <span>Subtotal</span>
-                  <span>{formatPrice(subtotal)}</span>
+                  <span><Price amount={subtotal} /></span>
                 </div>
                 <div className="flex justify-between text-gray-600">
                   <span>Shipping</span>
-                  <span>{shipping === 0 ? 'Free' : formatPrice(shipping)}</span>
+                  <span>{shipping === 0 ? 'Free' : format(shipping)}</span>
                 </div>
                 <div className="flex justify-between text-gray-600">
                   <span>Estimated Tax</span>
-                  <span>{formatPrice(tax)}</span>
+                  <span><Price amount={tax} /></span>
                 </div>
                 <div className="flex justify-between text-base font-bold text-gray-900 pt-3 border-t border-gray-100">
                   <span>Total</span>
-                  <span>{formatPrice(total)}</span>
+                  <span><Price amount={total} /></span>
                 </div>
               </div>
 
               <div className="mt-8 space-y-4">
                 <Button type="submit" form="checkout-form" size="lg" className="w-full text-base">
-                  Pay {formatPrice(total)}
+                  Pay {format(total)}
                 </Button>
                 <div className="text-center text-xs text-gray-500">
                   By confirming your order, you agree to our Terms of Service and Privacy Policy.

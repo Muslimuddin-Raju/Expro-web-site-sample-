@@ -3,7 +3,9 @@ import { useSearchParams } from 'react-router-dom';
 import { Filter, SlidersHorizontal, ChevronDown } from 'lucide-react';
 import { products, categories } from '../data';
 import { ProductCard } from '../components/product/ProductCard';
+import { Skeleton } from '../components/ui/Skeleton';
 import { Button } from '../components/ui/Button';
+import { useCurrencyConverter, currencySymbols } from '../components/ui/Price';
 
 export function Shop() {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -20,10 +22,23 @@ export function Shop() {
   );
   
   const [sortBy, setSortBy] = useState(searchSort || 'featured');
-
+  const maxProductPrice = Math.max(...products.map(p => p.price));
+  const [priceRange, setPriceRange] = useState<[number, number]>([0, maxProductPrice]);
+  const { rate, currency } = useCurrencyConverter();
+  const minLocal = Math.round(priceRange[0] * rate);
+  const maxLocal = Math.round(priceRange[1] * rate);
+  const maxLocalPrice = Math.round(maxProductPrice * rate);
+  const symbol = currencySymbols[currency] || '\$';
   // Pagination state
   const [currentPage, setCurrentPage] = useState(1);
   const itemsPerPage = 12;
+  const [isLoading, setIsLoading] = React.useState(true);
+
+  React.useEffect(() => {
+    setIsLoading(true);
+    const timer = setTimeout(() => setIsLoading(false), 800);
+    return () => clearTimeout(timer);
+  }, [searchQuery, selectedCategories, sortBy, searchFilter, currentPage]);
 
   // Sync state when URL changes
   React.useEffect(() => {
@@ -43,7 +58,7 @@ export function Shop() {
   // Reset to page 1 when filters change
   React.useEffect(() => {
     setCurrentPage(1);
-  }, [searchQuery, selectedCategories, sortBy, searchFilter]);
+  }, [searchQuery, selectedCategories, sortBy, searchFilter, priceRange]);
 
   const toggleCategory = (slug: string) => {
     setSelectedCategories(prev => 
@@ -71,6 +86,8 @@ export function Shop() {
       result = result.filter(p => !!p.originalPrice);
     }
 
+    result = result.filter(p => p.price >= priceRange[0] && p.price <= priceRange[1]);
+
     switch (sortBy) {
       case 'price-low':
         return [...result].sort((a, b) => a.price - b.price);
@@ -83,7 +100,7 @@ export function Shop() {
       default: // featured
         return [...result].sort((a, b) => (b.isBestSeller ? 1 : 0) - (a.isBestSeller ? 1 : 0));
     }
-  }, [searchQuery, selectedCategories, sortBy, searchFilter]);
+  }, [searchQuery, selectedCategories, sortBy, searchFilter, priceRange]);
 
   // Pagination logic
   const totalPages = Math.ceil(filteredProducts.length / itemsPerPage);
@@ -164,12 +181,89 @@ export function Shop() {
                 </div>
               </div>
 
+
+              
+              {/* Price Range */}
+              <div>
+                <h3 className="text-sm font-semibold text-gray-900 tracking-wider uppercase mb-4">Price Range ({currency})</h3>
+                <div className="space-y-4">
+                  <div className="flex items-center justify-between gap-4">
+                    <div className="flex-1 relative">
+                      <label className="text-xs text-gray-500 mb-1 block">Min Price</label>
+                      <div className="relative">
+                        <span className="absolute inset-y-0 left-0 pl-2 flex items-center text-gray-500 text-sm pointer-events-none">{symbol}</span>
+                        <input 
+                          type="number" 
+                          min="0" 
+                          max={maxLocal} 
+                          value={minLocal} 
+                          onChange={(e) => setPriceRange([Number(e.target.value) / rate, priceRange[1]])}
+                          className="w-full text-sm border-gray-300 rounded-md focus:ring-gray-900 focus:border-gray-900 p-2 pl-6 border"
+                        />
+                      </div>
+                    </div>
+                    <div className="flex-1 relative">
+                      <label className="text-xs text-gray-500 mb-1 block">Max Price</label>
+                      <div className="relative">
+                        <span className="absolute inset-y-0 left-0 pl-2 flex items-center text-gray-500 text-sm pointer-events-none">{symbol}</span>
+                        <input 
+                          type="number" 
+                          min={minLocal} 
+                          max={maxLocalPrice} 
+                          value={maxLocal} 
+                          onChange={(e) => setPriceRange([priceRange[0], Number(e.target.value) / rate])}
+                          className="w-full text-sm border-gray-300 rounded-md focus:ring-gray-900 focus:border-gray-900 p-2 pl-6 border"
+                        />
+                      </div>
+                    </div>
+                  </div>
+                  <div className="pt-2 relative h-10">
+                    {/* Background track */}
+                    <div className="absolute top-4 left-0 w-full h-1 bg-gray-200 rounded-full" />
+                    {/* Active track */}
+                    <div 
+                      className="absolute top-4 h-1 bg-gray-900 rounded-full" 
+                      style={{ 
+                        left: `${(minLocal / maxLocalPrice) * 100}%`,
+                        right: `${100 - (maxLocal / maxLocalPrice) * 100}%`
+                      }} 
+                    />
+                    
+                    {/* Min Thumb */}
+                    <input 
+                      type="range"
+                      min="0"
+                      max={maxLocalPrice}
+                      value={minLocal}
+                      onChange={(e) => {
+                        const val = Math.min(Number(e.target.value), maxLocal - 1);
+                        setPriceRange([val / rate, priceRange[1]]);
+                      }}
+                      className="absolute top-3 w-full appearance-none bg-transparent pointer-events-none [&::-webkit-slider-thumb]:pointer-events-auto [&::-webkit-slider-thumb]:w-4 [&::-webkit-slider-thumb]:h-4 [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:bg-white [&::-webkit-slider-thumb]:border-2 [&::-webkit-slider-thumb]:border-gray-900 [&::-webkit-slider-thumb]:rounded-full cursor-pointer z-10"
+                    />
+                    
+                    {/* Max Thumb */}
+                    <input 
+                      type="range"
+                      min="0"
+                      max={maxLocalPrice}
+                      value={maxLocal}
+                      onChange={(e) => {
+                        const val = Math.max(Number(e.target.value), minLocal + 1);
+                        setPriceRange([priceRange[0], val / rate]);
+                      }}
+                      className="absolute top-3 w-full appearance-none bg-transparent pointer-events-none [&::-webkit-slider-thumb]:pointer-events-auto [&::-webkit-slider-thumb]:w-4 [&::-webkit-slider-thumb]:h-4 [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:bg-white [&::-webkit-slider-thumb]:border-2 [&::-webkit-slider-thumb]:border-gray-900 [&::-webkit-slider-thumb]:rounded-full cursor-pointer z-20"
+                    />
+                  </div>
+                </div>
+              </div>
               {/* Clear Filters */}
-              {selectedCategories.length > 0 && (
+              {(selectedCategories.length > 0 || priceRange[0] > 0 || priceRange[1] < maxProductPrice) && (
                 <button 
                   onClick={() => {
                     setSelectedCategories([]);
                     setSearchParams({});
+                    setPriceRange([0, maxProductPrice]);
                   }}
                   className="text-sm font-medium text-red-600 hover:text-red-700 underline-offset-4 hover:underline"
                 >
@@ -206,7 +300,26 @@ export function Shop() {
             </div>
 
             {/* Product Grid */}
-            {filteredProducts.length > 0 ? (
+            {isLoading ? (
+              <>
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-12">
+                  {Array.from({ length: 6 }).map((_, i) => (
+                    <div key={i} className="flex flex-col gap-4">
+                      <Skeleton className="aspect-square w-full rounded-lg" />
+                      <div className="space-y-2">
+                        <Skeleton className="h-4 w-1/4" />
+                        <Skeleton className="h-5 w-full" />
+                        <Skeleton className="h-4 w-1/2" />
+                      </div>
+                      <div className="flex gap-2">
+                         <Skeleton className="h-8 w-1/4" />
+                         <Skeleton className="h-8 w-1/4" />
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </>
+            ) : filteredProducts.length > 0 ? (
               <>
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-12">
                   {currentProducts.map(product => (
@@ -263,6 +376,7 @@ export function Shop() {
                 <Button onClick={() => {
                   setSelectedCategories([]);
                   setSearchParams({});
+                  setPriceRange([0, maxProductPrice]);
                 }}>
                   Clear Filters
                 </Button>

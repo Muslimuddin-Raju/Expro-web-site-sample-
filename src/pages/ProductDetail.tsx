@@ -1,21 +1,92 @@
 import React, { useState } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
-import { Star, MapPin, ChevronRight, Lock } from 'lucide-react';
+import { Star, MapPin, ChevronRight, Lock, Bell, CheckCircle, Twitter, Facebook, Link2, Check } from 'lucide-react';
 import { products } from '../data';
 import { useStore } from '../store';
-import { formatPrice, cn } from '../lib/utils';
+import { cn } from '../lib/utils';
+import { Price, useCurrencyConverter } from '../components/ui/Price';
 import { Button } from '../components/ui/Button';
+import { ProductReviews } from '../components/product/ProductReviews';
+import { ProductCard } from '../components/product/ProductCard';
+import { Skeleton } from '../components/ui/Skeleton';
+import { useEffect } from 'react';
 
 export function ProductDetail() {
+  const { format, rate, currency } = useCurrencyConverter();
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const product = products.find(p => p.id === id);
+  const recommendedProducts = products.filter(p => p.category === product?.category && p.id !== product?.id).slice(0, 4);
   const addToCart = useStore(state => state.addToCart);
 
   const [mainImage, setMainImage] = useState(product?.images[0] || '');
   const [selectedColor, setSelectedColor] = useState(product?.colors?.[0] || '');
   const [selectedSize, setSelectedSize] = useState(product?.sizes?.[0] || '');
   const [quantity, setQuantity] = useState(1);
+  const [showZoom, setShowZoom] = useState(false);
+  const [zoomPos, setZoomPos] = useState({ x: 0, y: 0 });
+  const [notifyEmail, setNotifyEmail] = useState('');
+  const [copied, setCopied] = useState(false);
+  const [isNotifying, setIsNotifying] = useState(false);
+  const [notifySuccess, setNotifySuccess] = useState(false);
+  const [isLoading, setIsLoading] = useState(true);
+
+  useEffect(() => {
+    setIsLoading(true);
+    const timer = setTimeout(() => setIsLoading(false), 800);
+    return () => clearTimeout(timer);
+  }, [id]);
+
+  
+  const handleNotifySubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!notifyEmail) return;
+    setIsNotifying(true);
+    setTimeout(() => {
+      setIsNotifying(false);
+      setNotifySuccess(true);
+      setNotifyEmail('');
+      setTimeout(() => setNotifySuccess(false), 5000);
+    }, 1000);
+  };
+
+  const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
+    const { left, top, width, height } = e.currentTarget.getBoundingClientRect();
+    const x = Math.max(0, Math.min(100, ((e.clientX - left) / width) * 100));
+    const y = Math.max(0, Math.min(100, ((e.clientY - top) / height) * 100));
+    setZoomPos({ x, y });
+  };
+
+  if (isLoading) {
+    return (
+      <div className="bg-white min-h-screen pb-12">
+        <div className="bg-gray-100 py-2 px-4 mb-4">
+           <Skeleton className="h-4 w-1/3" />
+        </div>
+        <div className="max-w-[1500px] mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="grid grid-cols-1 md:grid-cols-10 gap-8">
+            <div className="md:col-span-5 flex flex-col sm:flex-row gap-4">
+               <div className="flex sm:flex-col gap-2">
+                 <Skeleton className="h-12 w-12 rounded" />
+                 <Skeleton className="h-12 w-12 rounded" />
+               </div>
+               <Skeleton className="h-[400px] w-full rounded" />
+            </div>
+            <div className="md:col-span-3 lg:col-span-3 space-y-4">
+              <Skeleton className="h-8 w-3/4" />
+              <Skeleton className="h-4 w-1/4" />
+              <Skeleton className="h-6 w-1/4" />
+              <Skeleton className="h-12 w-full" />
+              <Skeleton className="h-24 w-full" />
+            </div>
+            <div className="md:col-span-3 lg:col-span-2">
+              <Skeleton className="h-[300px] w-full rounded" />
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   if (!product) {
     return (
@@ -70,8 +141,28 @@ export function ProductDetail() {
               ))}
             </div>
             
-            <div className="relative flex-1 bg-white p-4 items-center justify-center flex">
-              <img src={mainImage} alt={product.name} className="max-h-[500px] max-w-full object-contain cursor-zoom-in mix-blend-multiply" />
+            <div 
+              className="relative flex-1 bg-white p-4 items-center justify-center flex overflow-hidden cursor-crosshair group"
+              onMouseMove={handleMouseMove}
+              onMouseLeave={() => setShowZoom(false)}
+              onMouseEnter={() => setShowZoom(true)}
+            >
+              <img 
+                src={mainImage} 
+                alt={product.name} 
+                className={`max-h-[500px] max-w-full object-contain mix-blend-multiply transition-opacity duration-200 ${showZoom ? 'opacity-0' : 'opacity-100'}`} 
+              />
+              {showZoom && (
+                <div 
+                  className="absolute inset-0 bg-no-repeat pointer-events-none"
+                  style={{
+                    backgroundImage: `url(${mainImage})`,
+                    backgroundPosition: `${zoomPos.x}% ${zoomPos.y}%`,
+                    backgroundSize: '250%',
+                    backgroundColor: 'white'
+                  }}
+                />
+              )}
             </div>
           </div>
 
@@ -98,18 +189,52 @@ export function ProductDetail() {
             </div>
 
             <div className="mb-4">
-              <div className="flex items-baseline gap-2">
-                <span className="text-lg font-medium relative top-[-0.3em]">$</span>
-                <span className="text-3xl font-semibold">{Math.floor(product.price)}</span>
-                <span className="text-lg font-medium relative top-[-0.3em]">
-                  {(product.price % 1).toFixed(2).substring(2)}
-                </span>
+              <div className="flex items-baseline gap-2 text-3xl font-semibold">
+                <Price amount={product.price} />
               </div>
               {product.originalPrice && (
                 <div className="text-sm text-gray-500 mt-1">
-                  List Price: <span className="line-through">{formatPrice(product.originalPrice)}</span>
+                  List Price: <span className="line-through"><Price amount={product.originalPrice} /></span>
                 </div>
               )}
+            </div>
+
+            {/* Notify Me Feature */}
+            <div className="bg-blue-50/50 border border-blue-100 rounded-md p-4 mb-6">
+              <div className="flex items-start gap-3">
+                <div className="bg-blue-100 p-1.5 rounded-full text-blue-600 mt-0.5">
+                  <Bell className="w-4 h-4" />
+                </div>
+                <div className="flex-1">
+                  <h4 className="text-sm font-semibold text-gray-900 mb-1">Price Drop Alert</h4>
+                  <p className="text-xs text-gray-600 mb-3">Get notified when this item goes on sale.</p>
+                  
+                  {notifySuccess ? (
+                    <div className="flex items-center gap-2 text-sm text-green-700 bg-green-50 px-3 py-2 rounded border border-green-200">
+                      <CheckCircle className="w-4 h-4" />
+                      <span>Alert set! We'll email you if the price drops.</span>
+                    </div>
+                  ) : (
+                    <form onSubmit={handleNotifySubmit} className="flex gap-2">
+                      <input
+                        type="email"
+                        required
+                        placeholder="Enter your email"
+                        value={notifyEmail}
+                        onChange={(e) => setNotifyEmail(e.target.value)}
+                        className="flex-1 text-sm border border-gray-300 rounded px-3 py-1.5 focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
+                      />
+                      <Button 
+                        type="submit" 
+                        disabled={isNotifying}
+                        className="bg-blue-600 hover:bg-blue-700 text-white text-xs py-1.5 px-4 h-auto"
+                      >
+                        {isNotifying ? 'Setting...' : 'Notify Me'}
+                      </Button>
+                    </form>
+                  )}
+                </div>
+              </div>
             </div>
 
             {/* Options */}
@@ -163,13 +288,28 @@ export function ProductDetail() {
                  <li>{product.description}</li>
                </ul>
             </div>
+            <div className="pt-4 mt-6 border-t border-gray-200">
+               <h3 className="text-sm font-bold text-gray-900 mb-3">Share</h3>
+               <div className="flex gap-2">
+                 <button onClick={() => window.open(`https://twitter.com/intent/tweet?url=${encodeURIComponent(window.location.href)}&text=${encodeURIComponent('Check out this ' + product.name)}`, '_blank')} className="px-3 py-1.5 border border-gray-300 rounded-full hover:bg-gray-50 flex items-center gap-2 text-sm text-gray-700 transition-colors">
+                   <Twitter className="w-4 h-4 text-[#1DA1F2]" /> Twitter
+                 </button>
+                 <button onClick={() => window.open(`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(window.location.href)}`, '_blank')} className="px-3 py-1.5 border border-gray-300 rounded-full hover:bg-gray-50 flex items-center gap-2 text-sm text-gray-700 transition-colors">
+                   <Facebook className="w-4 h-4 text-[#4267B2]" /> Facebook
+                 </button>
+                 <button onClick={() => { navigator.clipboard.writeText(window.location.href); setCopied(true); setTimeout(() => setCopied(false), 2000); }} className="px-3 py-1.5 border border-gray-300 rounded-full hover:bg-gray-50 flex items-center gap-2 text-sm text-gray-700 transition-colors">
+                   {copied ? <Check className="w-4 h-4 text-green-600" /> : <Link2 className="w-4 h-4 text-gray-600" />}
+                   {copied ? 'Copied' : 'Copy Link'}
+                 </button>
+               </div>
+            </div>
           </div>
 
           {/* Right Column - Buy Box */}
           <div className="md:col-span-3 lg:col-span-2">
             <div className="border border-gray-200 rounded-lg p-4 bg-white sticky top-4 shadow-sm">
               <div className="text-2xl font-semibold mb-2">
-                {formatPrice(product.price)}
+                <Price amount={product.price} />
               </div>
               <div className="text-sm text-gray-600 mb-4">
                 FREE Returns
@@ -237,6 +377,20 @@ export function ProductDetail() {
             </div>
           </div>
         </div>
+
+        {/* Recommended Products */}
+        {recommendedProducts.length > 0 && (
+          <div className="mt-12 pt-8 border-t border-gray-200">
+            <h2 className="text-2xl font-bold text-gray-900 mb-6">Recommended for You</h2>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+              {recommendedProducts.map(p => (
+                <ProductCard key={p.id} product={p} />
+              ))}
+            </div>
+          </div>
+        )}
+
+        <ProductReviews productId={product.id} />
       </div>
     </div>
   );

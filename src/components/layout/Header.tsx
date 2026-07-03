@@ -2,6 +2,8 @@ import React, { useState, useRef, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ShoppingCart, Search, Menu, MapPin, Zap, X, UserCircle, TrendingUp } from 'lucide-react';
 import { useStore, getCartCount } from '../../store';
+import { CurrencySwitcher } from './CurrencySwitcher';
+import { logoutUser } from '../../lib/firebase';
 import { categories } from '../../data';
 import { cn } from '../../lib/utils';
 
@@ -15,6 +17,14 @@ export function Header() {
   const cart = useStore(state => state.cart);
   const user = useStore(state => state.user);
   const logout = useStore(state => state.logout);
+  const handleLogout = async () => {
+    try {
+      await logoutUser();
+      logout();
+    } catch(err) {
+      console.error(err);
+    }
+  };
   const cartCount = getCartCount(cart);
   const navigate = useNavigate();
 
@@ -120,6 +130,11 @@ export function Header() {
           )}
         </div>
 
+        {/* Currency Switcher */}
+        <div className="hidden md:flex items-center ml-2 mr-1">
+          <CurrencySwitcher />
+        </div>
+
         {/* Account & Lists */}
         {user ? (
           <div className="hidden lg:flex flex-col border border-transparent hover:border-white rounded-sm p-1 leading-tight whitespace-nowrap shrink-0 ml-2 group relative">
@@ -127,7 +142,7 @@ export function Header() {
             <span className="text-[13px] font-bold flex items-center gap-1">Account & Lists</span>
             <div className="absolute top-full right-0 mt-2 w-48 bg-white text-gray-900 rounded-md shadow-lg hidden group-hover:block z-50">
               <div className="py-2">
-                <button onClick={logout} className="block w-full text-left px-4 py-2 text-sm hover:bg-gray-100 text-gray-700">
+                <button onClick={handleLogout} className="block w-full text-left px-4 py-2 text-sm hover:bg-gray-100 text-gray-700">
                   Sign Out
                 </button>
               </div>
@@ -141,10 +156,16 @@ export function Header() {
         )}
 
         {/* Returns & Orders */}
-        <div className="hidden lg:flex flex-col border border-transparent hover:border-white rounded-sm p-1 leading-tight whitespace-nowrap cursor-pointer shrink-0">
+        <Link to="/orders" className="hidden lg:flex flex-col border border-transparent hover:border-white rounded-sm p-1 leading-tight whitespace-nowrap shrink-0">
           <span className="text-[11px]">Returns</span>
           <span className="text-[13px] font-bold">& Orders</span>
-        </div>
+        </Link>
+
+        {/* Wishlist */}
+        <Link to="/wishlist" className="hidden lg:flex flex-col border border-transparent hover:border-white rounded-sm p-1 leading-tight whitespace-nowrap shrink-0">
+          <span className="text-[11px]">Your</span>
+          <span className="text-[13px] font-bold">Wishlist</span>
+        </Link>
 
         {/* Cart */}
         <Link to="/checkout" className="flex items-end border border-transparent hover:border-white rounded-sm p-1 relative shrink-0">
@@ -256,7 +277,7 @@ export function Header() {
                 <ul className="flex flex-col">
                   <li>
                     {user ? (
-                      <button onClick={() => { logout(); setIsMenuOpen(false); }} className="w-full text-left block px-6 py-3 text-sm text-gray-700 hover:bg-gray-100 hover:text-[#ff6a00] font-medium">
+                      <button onClick={() => { handleLogout(); setIsMenuOpen(false); }} className="w-full text-left block px-6 py-3 text-sm text-gray-700 hover:bg-gray-100 hover:text-[#ff6a00] font-medium">
                         Sign Out
                       </button>
                     ) : (

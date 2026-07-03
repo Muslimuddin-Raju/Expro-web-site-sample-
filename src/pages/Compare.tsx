@@ -4,7 +4,7 @@ import { useStore } from '../store';
 import { products } from '../data';
 import { X, Check, Star } from 'lucide-react';
 import { Button } from '../components/ui/Button';
-import { formatPrice } from '../lib/utils';
+import { Price } from '../components/ui/Price';
 
 export function Compare() {
   const compareList = useStore(state => state.compareList);
@@ -74,9 +74,9 @@ export function Compare() {
                       </Link>
                       <p className="text-sm text-gray-500 mb-2">{product.brand}</p>
                       <div className="flex items-baseline gap-1 mb-4">
-                        <span className="text-lg font-bold text-gray-900">{formatPrice(product.price)}</span>
+                        <span className="text-lg font-bold text-gray-900"><Price amount={product.price} /></span>
                         {product.originalPrice && (
-                          <span className="text-sm text-gray-400 line-through">{formatPrice(product.originalPrice)}</span>
+                          <span className="text-sm text-gray-400 line-through"><Price amount={product.originalPrice} /></span>
                         )}
                       </div>
                       <Button 
