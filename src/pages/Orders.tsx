@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Package, ArrowLeft, CheckCircle, Truck, Printer } from 'lucide-react';
 import { Button } from '../components/ui/Button';
+import { Price } from '../components/ui/Price';
 
 // Mock orders data
 const mockOrders = [
@@ -195,7 +196,7 @@ export function Orders() {
                   </div>
                   <div>
                     <span className="block text-gray-500 uppercase text-xs font-bold mb-1">Total</span>
-                    <span className="text-gray-700">${order.total.toFixed(2)}</span>
+                    <span className="text-gray-700"><Price amount={order.total} /></span>
                   </div>
                 </div>
                 <div className="flex flex-col items-end gap-1">
@@ -237,7 +238,7 @@ export function Orders() {
                           {item.name}
                         </Link>
                         <div className="text-gray-500 text-sm mt-1">Quantity: {item.quantity}</div>
-                        <div className="text-gray-900 font-bold mt-2">${item.price.toFixed(2)}</div>
+                        <div className="text-gray-900 font-bold mt-2"><Price amount={item.price} /></div>
                       </div>
                       <div className="flex flex-col gap-2 w-full sm:w-48 shrink-0">
                         <Button className="w-full bg-[#ffd814] hover:bg-[#f7ca00] text-gray-900 shadow-sm border border-yellow-400">

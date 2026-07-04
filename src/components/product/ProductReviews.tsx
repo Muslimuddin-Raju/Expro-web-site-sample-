@@ -8,7 +8,8 @@ interface ProductReviewsProps {
 }
 
 export function ProductReviews({ productId }: ProductReviewsProps) {
-  const reviews = useStore(state => state.reviews.filter(r => r.productId === productId));
+  const allReviews = useStore(state => state.reviews);
+  const reviews = allReviews.filter(r => r.productId === productId);
   const addReview = useStore(state => state.addReview);
   
   const [rating, setRating] = useState(5);

@@ -1,3 +1,4 @@
+import { Price } from '../components/ui/Price';
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { products, categories } from '../data';
@@ -92,7 +93,7 @@ export function Home() {
                   )}
                 </Link>
                 <div className="flex items-baseline gap-2 mb-2">
-                  <span className="text-xl font-bold text-[#ff6a00]">${Math.floor(superDeals[0]?.price || 0)}</span>
+                  <Price amount={superDeals[0]?.price || 0} className="text-xl font-bold text-[#ff6a00]" />
                   <span className="text-sm text-gray-400 line-through">${superDeals[0]?.originalPrice}</span>
                 </div>
                 <Link to="/shop?filter=deals" className="text-[#007185] hover:text-[#ff6a00] hover:underline text-sm font-medium transition-colors">
@@ -171,7 +172,7 @@ export function Home() {
                       </span>
                     )}
                   </div>
-                  <div className="text-lg font-bold text-red-600">${product.price.toFixed(2)}</div>
+                  <Price amount={product.price} className="text-lg font-bold text-red-600" />
                   <div className="text-sm line-clamp-2 text-gray-900 group-hover:text-[#ff6a00] leading-tight">{product.name}</div>
                 </Link>
               </div>
@@ -194,7 +195,7 @@ export function Home() {
                   <div className="aspect-square bg-gray-50 rounded-lg p-2 flex items-center justify-center overflow-hidden mix-blend-multiply border border-transparent group-hover:border-orange-200 transition-colors">
                     <img src={product.images[0]} alt={product.name} className="max-h-full max-w-full object-contain group-hover:scale-105 transition-transform duration-300" />
                   </div>
-                  <div className="font-bold text-gray-900">${product.price.toFixed(2)}</div>
+                  <Price amount={product.price} className="font-bold text-gray-900" />
                   <div className="text-sm line-clamp-2 text-gray-600 group-hover:text-[#ff6a00] leading-tight">{product.name}</div>
                   <div className="text-xs text-gray-400 mt-1 flex items-center gap-1">
                      <span className="bg-gray-200 px-1 rounded text-gray-600">{product.stock}+ sold</span>
@@ -220,7 +221,7 @@ export function Home() {
                   <div className="aspect-square bg-gray-50 rounded-lg p-2 flex items-center justify-center overflow-hidden mix-blend-multiply border border-transparent group-hover:border-orange-200 transition-colors">
                     <img src={product.images[0]} alt={product.name} className="max-h-full max-w-full object-contain group-hover:scale-105 transition-transform duration-300" />
                   </div>
-                  <div className="font-bold text-gray-900">${product.price.toFixed(2)}</div>
+                  <Price amount={product.price} className="font-bold text-gray-900" />
                   <div className="text-sm line-clamp-2 text-gray-600 group-hover:text-[#ff6a00] leading-tight">{product.name}</div>
                 </Link>
               </div>
